@@ -1,12 +1,20 @@
 {
   "name": "@kubohiroya/turbowarp-extension-tools",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Development commands shared by TurboWarp extensions: reproducible sample projects, block references and GitHub Pages.",
   "author": {
     "name": "Hiroya Kubo",
     "url": "https://github.com/kubohiroya"
   },
   "license": "MPL-2.0",
+  "homepage": "https://github.com/kubohiroya/turbowarp-extension-tools#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kubohiroya/turbowarp-extension-tools.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kubohiroya/turbowarp-extension-tools/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "bin": {
