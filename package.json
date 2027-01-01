@@ -1,0 +1,46 @@
+{
+  "name": "@kubohiroya/turbowarp-extension-tools",
+  "version": "0.1.0",
+  "description": "Development commands shared by TurboWarp extensions: reproducible sample projects, block references and GitHub Pages.",
+  "author": {
+    "name": "Hiroya Kubo",
+    "url": "https://github.com/kubohiroya"
+  },
+  "license": "MPL-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "turbowarp-extension-tools": "bin/turbowarp-extension-tools.js"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "README.ja.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint bin src test",
+    "test": "node --test \"test/*.test.js\"",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^24.19.2",
+    "eslint": "^9.39.5",
+    "typescript": "^5.9.3"
+  }
+}
