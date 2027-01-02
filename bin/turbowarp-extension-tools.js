@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import process from 'node:process';
-import {buildReadme, buildSamples, buildStartupFlagsVariant, preparePages} from '../src/index.js';
+import {buildReadme, buildSamples, buildStartupFlagsVariant, checkRepository, preparePages} from '../src/index.js';
 
 const USAGE = `Usage: turbowarp-extension-tools <command>
 
@@ -9,6 +9,7 @@ const USAGE = `Usage: turbowarp-extension-tools <command>
   samples variant   Build only dist/*.startup-flags.js
   readme build      Write the generated block reference
   readme check      Fail if the block reference is out of date
+  repo check        Fail if package.json, the READMEs, LICENSE or the npm package breaks repo-policy.json
   pages             Collect the GitHub Pages artifact in _site/
 
 Run it in the repository of the extension. Settings: extension-tools.json (optional).
@@ -23,6 +24,7 @@ const commands = {
   'samples variant': () => buildStartupFlagsVariant(root),
   'readme build': () => buildReadme(root, {log}),
   'readme check': () => buildReadme(root, {check: true, log}),
+  'repo check': () => checkRepository(root, {log}),
   pages: () => preparePages(root, {log})
 };
 
