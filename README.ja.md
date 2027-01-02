@@ -58,7 +58,23 @@
 | `node` | `{"minimum": "24"}`。Node.js 22 にも対応するなら `"range": "^22.18.0 \|\| >=24"` を足す |
 | `requiredFiles` | `package.json` に書き、npm パッケージに含めるファイル |
 | `migrationChecklist` | 保守する人へのメモ。空にはできない |
+| `readme` | 省略できる。英語の README が標準と違う箇所（下記） |
 | `blockIcon`、`sharedSiteHeader` | 省略できる。書くなら両方。README の冒頭、ブロックアイコン、サイトの共通ヘッダーの検査が加わる |
+
+英語の README には、`What it does`・`Requirements and safety`・`Block reference` の見出し、生成したブロック一覧の目印、
+今の版を書いた例、配布ファイルのパスが必要です。違う箇所だけを書きます。
+
+```json
+"readme": {
+  "headings": {"Requirements and safety": "Before you start", "Block reference": false},
+  "generatedBlocks": false,
+  "pinnedExample": false,
+  "bundle": false
+}
+```
+
+`headings` の文字列は代わりに使う見出しで、`false` はその節がないことを表します。ほかの項目に書けるのは `false` だけです。
+書いた違いが実際にはなくなったときも、検査は失敗します。
 
 `extension-build.json` がある拡張では、標準のビルド設定に合うかも検査します。そのリポジトリに
 `@kubohiroya/turbowarp-extension-manifest` が必要です。
