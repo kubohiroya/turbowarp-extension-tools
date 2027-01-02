@@ -10,6 +10,11 @@ const POLICY_FILE = 'repo-policy.json';
 const BUILD_PROFILE_FILE = 'extension-build.json';
 const NODE_RANGES = ['>=24', '^22.18.0 || >=24'];
 
+/** The sections that every README has unless repo-policy.json says otherwise. */
+const README_SECTIONS = ['What it does', 'Requirements and safety', 'Block reference'];
+/** What a README may leave out if repo-policy.json says so. */
+const README_PARTS = ['generatedBlocks', 'pinnedExample', 'bundle'];
+
 /** What a package built with the standard profile carries so that a host can rebuild it. */
 const REBUILD_FILES = [
   'dist/extension-development.json', 'dist/extension-manifest.json', 'dist/extension-package.json',
@@ -169,31 +174,63 @@ function checkPackage({policy, metadata, check}) {
   }
 }
 
-/** @param {Context} context */
+/**
+ * A README that is organized differently says so under `readme` in repo-policy.json. What it
+ * declares must be true: a difference that no longer exists is a problem too.
+ * @param {Context} context
+ */
 function checkReadmes({policy, metadata, readme, readmeJa, settings, check}) {
   const count = (/** @type {string} */ text) => readme.split(text).length - 1;
+  const lines = readme.split('\n').map(line => line.trimEnd());
+  const {headings = {}, ...parts} = policy.readme ?? {};
+  for (const key of Object.keys(headings)) {
+    check(README_SECTIONS.includes(key), `${POLICY_FILE} readme.headings may only name ${README_SECTIONS.join(', ')}`);
+  }
+  for (const [key, value] of Object.entries(parts)) {
+    check(
+      README_PARTS.includes(key) && value === false,
+      `${POLICY_FILE} readme.${key} is not valid: only ${README_PARTS.join(', ')} can be set, and only to false`
+    );
+  }
+  /** @param {string} part @param {boolean} present @param {string} rule @param {string} name */
+  const checkPart = (part, present, rule, name) => parts[part] === false
+    ? check(!present, `${POLICY_FILE} readme.${part} is false, but README.md has ${name}`)
+    : check(present, rule);
+
   check(readme.startsWith(`# ${policy.productName}\n`), `README.md H1 must match ${POLICY_FILE} productName`);
   check(readme.includes('[日本語](README.ja.md)'), 'README.md must link to README.ja.md');
-  check(readme.includes('## What it does'), 'README.md must include What it does');
-  check(readme.includes('## Requirements and safety'), 'README.md must include Requirements and safety');
-  check(
-    readme.includes('## Block reference'),
-    'README.md generated block section heading must be Block reference'
-  );
-  check(
-    count('<!-- BEGIN GENERATED BLOCKS -->') === 1,
-    'README.md must contain exactly one generated block start marker'
-  );
-  check(
-    count('<!-- END GENERATED BLOCKS -->') === 1,
-    'README.md must contain exactly one generated block end marker'
-  );
-  check(
-    readme.includes(`${metadata.name}@${metadata.version}`),
-    'README.md must include a version-pinned package example'
+  for (const section of README_SECTIONS) {
+    const heading = headings[section];
+    if (heading === undefined) {
+      check(readme.includes(`## ${section}`), `README.md must include the heading ${section}`);
+      continue;
+    }
+    check(
+      !lines.includes(`## ${section}`),
+      `${POLICY_FILE} readme.headings replaces ${section}, but README.md has that heading`
+    );
+    if (heading === false) continue;
+    check(
+      filled(heading) && lines.includes(`## ${heading}`),
+      `README.md must include the heading ${heading}, which ${POLICY_FILE} names for ${section}`
+    );
+  }
+  for (const [marker, name] of [['BEGIN', 'start'], ['END', 'end']]) {
+    const found = count(`<!-- ${marker} GENERATED BLOCKS -->`);
+    checkPart(
+      'generatedBlocks', parts.generatedBlocks === false ? found > 0 : found === 1,
+      `README.md must contain exactly one generated block ${name} marker`, `a generated block ${name} marker`
+    );
+  }
+  const pinned = `${metadata.name}@${metadata.version}`;
+  checkPart(
+    'pinnedExample',
+    readme.includes(parts.pinnedExample === false ? `${metadata.name}@` : pinned),
+    'README.md must include a version-pinned package example', 'a package example with a version'
   );
   check(readme.includes('MPL-2.0'), 'README.md License section must include MPL-2.0');
-  check(readme.includes(`dist/${settings.slug}.js`), `README.md must document dist/${settings.slug}.js`);
+  const bundle = `dist/${settings.slug}.js`;
+  checkPart('bundle', readme.includes(bundle), `README.md must document ${bundle}`, bundle);
   check(readmeJa.startsWith(`# ${policy.productName}\n`), 'README.ja.md must mirror the product H1');
 }
 
@@ -270,10 +307,23 @@ async function checkFamilyPage({root, policy, metadata, readme, readmeJa, settin
 
   const page = await readFile(inside(root, 'docs/index.html'), 'utf8');
   check(page.includes(sharedSiteHeader), `docs/index.html must load the shared family header ${sharedSiteHeader}`);
+  const styles = [page, ...await linkedStyles(root, page)];
   check(
-    /color-scheme: ?light dark/u.test(page),
-    "docs/index.html must declare color-scheme: light dark and follow the reader's preference"
+    styles.some(style => /color-scheme: ?light dark/u.test(style)),
+    "docs/index.html or a stylesheet it links must declare color-scheme: light dark and follow the reader's preference"
   );
+}
+
+/** The stylesheets of the repository that docs/index.html links. @param {string} root @param {string} page */
+async function linkedStyles(root, page) {
+  const files = [...page.replace(/<!--.*?-->/gsu, '').matchAll(/<link\s[^>]*>/giu)]
+    .filter(([tag]) => /\srel=(["']?)stylesheet\1[\s/>]/iu.test(tag))
+    .map(([tag]) => /\shref=(["'])([^"'?#]+)[^"']*\1/iu.exec(tag)?.[2])
+    .filter(href => href !== undefined && !/^(?:[a-z][a-z\d+.-]*:|\/)/iu.test(href));
+  return Promise.all(files.map(async file => {
+    const css = await optional(readFile(inside(root, path.join('docs', file ?? '')), 'utf8'));
+    return (css ?? '').replace(/\/\*.*?\*\//gsu, '');
+  }));
 }
 
 /** Everything between the product H1 and the first section heading. @param {string} markdown */

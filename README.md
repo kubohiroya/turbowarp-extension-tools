@@ -58,7 +58,23 @@ The same input always gives the same SB3, byte for byte. The sample embeds the d
 | `node` | `{"minimum": "24"}`. Add `"range": "^22.18.0 \|\| >=24"` if the package also supports Node.js 22 |
 | `requiredFiles` | Files that `package.json` lists and the npm package carries |
 | `migrationChecklist` | Notes for maintainers; must not be empty |
+| `readme` | Optional. Where the English README differs from the standard, see below |
 | `blockIcon`, `sharedSiteHeader` | Optional, both or neither. They add the checks of the README opening, the block icon and the site header |
+
+The English README needs the sections `What it does`, `Requirements and safety` and `Block reference`, the generated
+block markers, an example with the current version, and the path of the bundle. Declare only what differs:
+
+```json
+"readme": {
+  "headings": {"Requirements and safety": "Before you start", "Block reference": false},
+  "generatedBlocks": false,
+  "pinnedExample": false,
+  "bundle": false
+}
+```
+
+A text in `headings` is the heading used instead; `false` means that the README has no such section. The other keys
+only take `false`. The check also fails if a declared difference no longer exists.
 
 An extension with `extension-build.json` is also checked against the standard build profile. That needs
 `@kubohiroya/turbowarp-extension-manifest` in the repository.

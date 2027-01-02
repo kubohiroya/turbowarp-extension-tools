@@ -131,6 +131,15 @@ const BROKEN = [
   [/What it does/u, text('README.md', '## What it does', '## Features')],
   [/Requirements and safety/u, text('README.md', '## Requirements and safety', '## Requirements')],
   [/Block reference/u, text('README.md', '## Block reference', '## Blocks')],
+  [/headings may only name/u, policy(value => { value.readme = {headings: {License: 'Terms'}}; })],
+  [/readme\.license is not valid/u, policy(value => { value.readme = {license: false}; })],
+  [/readme\.bundle is not valid/u, policy(value => { value.readme = {bundle: true}; })],
+  [/replaces Block reference, but/u, policy(value => { value.readme = {headings: {'Block reference': false}}; })],
+  [/heading Blocks, which/u, policy(value => { value.readme = {headings: {'Block reference': 'Blocks'}}; })],
+  [/has a generated block start marker/u, policy(value => { value.readme = {generatedBlocks: false}; })],
+  [/has a generated block end marker/u, policy(value => { value.readme = {generatedBlocks: false}; })],
+  [/has a package example/u, policy(value => { value.readme = {pinnedExample: false}; })],
+  [/README\.md has dist\/demo\.js/u, policy(value => { value.readme = {bundle: false}; })],
   [/start marker/u, text('README.md', '<!-- BEGIN GENERATED BLOCKS -->', '')],
   [/end marker/u, text('README.md', 'GENERATED BLOCKS -->\n\n', 'GENERATED BLOCKS -->\n<!-- END GENERATED BLOCKS -->\n')],
   [/version-pinned/u, text('README.md', 'demo@1.0.0', 'demo')],
@@ -175,6 +184,40 @@ for (const [name, create, cases] of /** @type {const} */ ([
     })));
   });
 }
+
+test('a README may be organized differently if the policy says so', async t => {
+  const repo = await repository(t);
+  await repo.write('README.md', '# Demo\n\n[日本語](README.ja.md)\n\n## Purpose\n## Blocks\n\nMPL-2.0\n');
+  assert.equal((await problems(repo.root)).length, 7);
+  await repo.edit('repo-policy.json', value => {
+    value.readme = {
+      headings: {'What it does': 'Purpose', 'Requirements and safety': false, 'Block reference': 'Blocks'},
+      generatedBlocks: false, pinnedExample: false, bundle: false
+    };
+  });
+  assert.deepEqual(await problems(repo.root), []);
+  await text('README.md', '## Blocks', '## Blocks and menus')(repo);
+  assert.match((await problems(repo.root)).join(), /heading Blocks, which/u);
+  await text('README.md', 'MPL-2.0', 'MPL-2.0, @example/demo@0.9.0')(repo);
+  assert.match((await problems(repo.root)).join(), /has a package example/u);
+});
+
+test('a linked stylesheet may declare the color scheme', async t => {
+  const repo = await familyRepository(t);
+  const link = '<link rel="stylesheet" href="./assets/site.css?v=1">';
+  const page = (/** @type {string} */ head) => repo.write('docs/index.html', `${head}<script src="${HEADER}"></script>`);
+  await page(link);
+  assert.match((await problems(repo.root)).join(), /color-scheme/u);
+  await repo.write('docs/assets/site.css', ':root{color-scheme:light dark}');
+  assert.deepEqual(await problems(repo.root), []);
+  for (const other of [`<!-- ${link} -->`, link.replace('stylesheet', 'preload'), link.replace('./', 'https://example.com/')]) {
+    await page(other);
+    assert.match((await problems(repo.root)).join(), /color-scheme/u);
+  }
+  await page(link);
+  await repo.write('docs/assets/site.css', '/* :root{color-scheme:light dark} */');
+  assert.match((await problems(repo.root)).join(), /color-scheme/u);
+});
 
 test('the declared Node.js range may include Node.js 22', async t => {
   const repo = await repository(t);
