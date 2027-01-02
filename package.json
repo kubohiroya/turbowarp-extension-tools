@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-extension-tools",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Development commands shared by TurboWarp extensions: reproducible sample projects, block references and GitHub Pages.",
   "author": {
     "name": "Hiroya Kubo",
