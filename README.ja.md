@@ -17,6 +17,7 @@
 | `turbowarp-extension-tools samples variant` | `dist/*.startup-flags.js` だけを作る |
 | `turbowarp-extension-tools readme build` | 目印の間にブロックの説明を書く |
 | `turbowarp-extension-tools readme check` | ブロックの説明が古ければ失敗する |
+| `turbowarp-extension-tools repo check` | `package.json`、README、`LICENSE`、npm に含めるファイルがファミリーの決まりに合わなければ失敗する |
 | `turbowarp-extension-tools pages` | GitHub Pages に置くファイルを `_site/` に集める |
 
 同じ入力からは、いつもバイト単位で同じ SB3 ができます。サンプルには、配布するファイルをそのまま埋め込みます。
@@ -42,10 +43,32 @@
 | `pages.source` | `"docs"` | サイトのフォルダー |
 | `pages.include` | `[]` | サイトに加えるファイルやフォルダー。パス、または `{"from": "schemas", "to": "schema"}` |
 
+## リポジトリの検査
+
+`repo check` は `repo-policy.json` を読み、見つかった問題をまとめて報告します。先に `dist/` のビルドが必要です。
+
+| 項目 | 意味 |
+|---|---|
+| `schemaVersion` | `1` |
+| `productName` | 両方の README の H1 |
+| `canonicalReadme`、`localizedReadmes.ja` | 英語と日本語の README |
+| `author`、`repository` | `package.json` と一致させる作者と、GitHub の `所有者/名前` |
+| `licensePolicy` | `"mpl-2.0"` |
+| `packageManager` | `"pnpm"`。`package.json` を1つの版に揃えるなら `"pnpm@12.31.0"` |
+| `node` | `{"minimum": "24"}`。Node.js 22 にも対応するなら `"range": "^22.18.0 \|\| >=24"` を足す |
+| `requiredFiles` | `package.json` に書き、npm パッケージに含めるファイル |
+| `migrationChecklist` | 保守する人へのメモ。空にはできない |
+| `blockIcon`、`sharedSiteHeader` | 省略できる。書くなら両方。README の冒頭、ブロックアイコン、サイトの共通ヘッダーの検査が加わる |
+
+`extension-build.json` がある拡張では、標準のビルド設定に合うかも検査します。そのリポジトリに
+`@kubohiroya/turbowarp-extension-manifest` が必要です。
+
+1つの拡張だけに必要な検査は、そのリポジトリに残し、このコマンドに続けて実行します。
+
 ## 関数
 
 `@kubohiroya/turbowarp-extension-tools` から、`buildSamples(root, {check})`、`buildReadme(root, {check})`、
-`preparePages(root)` と、起動設定の補助関数も使えます。1つの拡張だけに必要な検査を書くときに使います。
+`preparePages(root)`、`checkRepository(root)` と、起動設定の補助関数も使えます。1つの拡張だけに必要な検査を書くときに使います。
 
 ## 開発
 

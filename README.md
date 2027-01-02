@@ -17,6 +17,7 @@ Run them in the repository of the extension.
 | `turbowarp-extension-tools samples variant` | Builds only `dist/*.startup-flags.js` |
 | `turbowarp-extension-tools readme build` | Writes the block reference between the markers |
 | `turbowarp-extension-tools readme check` | Fails if the block reference is out of date |
+| `turbowarp-extension-tools repo check` | Fails if `package.json`, the READMEs, `LICENSE` or the npm package breaks the rules of the family |
 | `turbowarp-extension-tools pages` | Collects the GitHub Pages artifact in `_site/` |
 
 The same input always gives the same SB3, byte for byte. The sample embeds the distributed file as is.
@@ -42,10 +43,32 @@ The same input always gives the same SB3, byte for byte. The sample embeds the d
 | `pages.source` | `"docs"` | Folder of the site |
 | `pages.include` | `[]` | More files or folders for the site: a path, or `{"from": "schemas", "to": "schema"}` |
 
+## Repository check
+
+`repo check` reads `repo-policy.json` and reports all problems at once. It needs the built `dist/`.
+
+| Key | Meaning |
+|---|---|
+| `schemaVersion` | `1` |
+| `productName` | The H1 of both READMEs |
+| `canonicalReadme`, `localizedReadmes.ja` | The English and the Japanese README |
+| `author`, `repository` | The author object and the GitHub `owner/name` that `package.json` must match |
+| `licensePolicy` | `"mpl-2.0"` |
+| `packageManager` | `"pnpm"`, or `"pnpm@12.31.0"` to hold `package.json` to one version |
+| `node` | `{"minimum": "24"}`. Add `"range": "^22.18.0 \|\| >=24"` if the package also supports Node.js 22 |
+| `requiredFiles` | Files that `package.json` lists and the npm package carries |
+| `migrationChecklist` | Notes for maintainers; must not be empty |
+| `blockIcon`, `sharedSiteHeader` | Optional, both or neither. They add the checks of the README opening, the block icon and the site header |
+
+An extension with `extension-build.json` is also checked against the standard build profile. That needs
+`@kubohiroya/turbowarp-extension-manifest` in the repository.
+
+Keep the checks that only one extension needs in that repository, and run them after this command.
+
 ## Functions
 
 `@kubohiroya/turbowarp-extension-tools` also exports `buildSamples(root, {check})`, `buildReadme(root, {check})`,
-`preparePages(root)` and the startup-flag helpers, for checks that only one extension needs.
+`preparePages(root)`, `checkRepository(root)` and the startup-flag helpers, for checks that only one extension needs.
 
 ## Development
 
